@@ -1,5 +1,7 @@
 # Remote Mouse
 
+**[⬇ Descargar RemoteMouse.exe para Windows](https://github.com/Duver0/remote-mouse/releases/latest/download/RemoteMouse.exe)** · [Ver todas las versiones](https://github.com/Duver0/remote-mouse/releases)
+
 Controla un PC con Windows desde el navegador del celular, en la misma red Wi-Fi. En el celular no se instala nada: se escanea un QR y listo.
 
 | Mouse | Teclado |

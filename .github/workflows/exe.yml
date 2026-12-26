@@ -43,4 +43,4 @@ jobs:
       - name: Publicar la version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.0.${{ github.run_number }}" dist/RemoteMouse.exe --title "Remote Mouse 1.0.${{ github.run_number }}" --notes "Descarga RemoteMouse.exe y abrelo."
+        run: gh release create "v1.0.${{ github.run_number }}" dist/RemoteMouse.exe --title "Remote Mouse 1.0.${{ github.run_number }}" --notes-file .github/release-notes.md
