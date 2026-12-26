@@ -28,7 +28,7 @@ Queda en la bandeja y arranca con Windows. Se puede desactivar con la casilla **
 
 ## Acceso directo en el celular
 - **iPhone (Safari):** Compartir → Agregar a inicio. Se abre como app.
-- **Android (Chrome):** menú ⋮ → Agregar a pantalla principal. Abre en el navegador y pasa a pantalla completa con el primer toque. La instalación como PWA real requiere HTTPS.
+- **Android (Chrome):** toca **Poner icono en el celular** y sigue los pasos (menú ⋮ → Agregar a pantalla principal). El icono abre en Chrome; el botón ⛶ activa la pantalla completa. La instalación como PWA real requiere HTTPS.
 
 El acceso guarda la IP y la llave de tu PC. Reserva la IP en el router para que no cambie.
 

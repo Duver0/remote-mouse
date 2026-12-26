@@ -22,7 +22,10 @@ header button{min-width:48px;font-size:20px}
 #volume{flex:1;min-width:0;height:44px;accent-color:#3b82f6}
 #status{font-size:12px;text-align:center;color:#9aa4b2}
 #tip{font-size:12px;min-height:36px;background:#1c2a4a;flex-shrink:0}
-#tip[hidden]{display:none}
+#tip[hidden],#full[hidden],#guide[hidden]{display:none}
+#guide{position:fixed;inset:0;z-index:1;background:#0f1115;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:16px;line-height:1.5}
+#guide ol{padding-left:20px;font-size:18px}
+#guide #done{background:#2563eb}
 .view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .view[hidden]{display:none}
 .padrow{flex:1;min-height:0;display:flex;gap:6px}
@@ -43,9 +46,17 @@ header button{min-width:48px;font-size:20px}
   <button id="mute" aria-label="Silenciar">🔊</button>
   <input id="volume" type="range" min="0" max="100" value="50" aria-label="Volumen del PC">
   <button id="switch" aria-label="Cambiar vista">⌨️</button>
+  <button id="full" aria-label="Pantalla completa" hidden>⛶</button>
 </header>
 <p id="status">Conectando…</p>
-<button id="tip" hidden></button>
+<button id="tip" hidden>📲 Poner icono en el celular</button>
+<div id="guide" hidden>
+  <p>Con la página abierta:</p>
+  <ol id="steps"></ol>
+  <p>El icono abre este PC cuando Remote Mouse esté abierto y estés en el mismo Wi-Fi.</p>
+  <button id="done">Ya lo agregué</button>
+  <button id="close">Cerrar</button>
+</div>
 
 <main class="view" id="mouseView">
   <div class="padrow">
@@ -260,19 +271,28 @@ typing.addEventListener('input', () => {
 });
 
 /* ---------- Acceso directo ---------- */
+// Sin HTTPS el navegador no deja crear el icono por código: se guían los pasos.
 const android = /Android/.test(navigator.userAgent);
-const installed = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-let seen = false;
-try { seen = localStorage.getItem('tip') === '1'; } catch {}
-if (!installed && !seen) {
-  $('tip').textContent = (android ? 'Menú ⋮ → Agregar a pantalla principal' : 'Compartir → Agregar a inicio') + '  ✕';
-  $('tip').hidden = false;
+const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const steps = android
+  ? ['Toca el menú ⋮ de Chrome', 'Elige "Agregar a pantalla principal"', 'Si pregunta, elige "Crear acceso directo"', 'Confirma con "Agregar"']
+  : ['Toca el botón Compartir de Safari', 'Elige "Agregar a inicio"', 'Confirma con "Agregar"'];
+steps.forEach(text => $('steps').appendChild(document.createElement('li')).textContent = text);
+function guide(open){
+  if (open && document.fullscreenElement) document.exitFullscreen();  // muestra el menú del navegador
+  $('guide').hidden = !open;
 }
-$('tip').onclick = () => { $('tip').hidden = true; try { localStorage.setItem('tip', '1'); } catch {} };
-// Android no instala como app sin HTTPS: se pide pantalla completa con el primer toque.
-if (android) addEventListener('pointerup', () => {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-}, {once: true});
+let done = false;
+try { done = localStorage.getItem('icon') === '1'; } catch {}
+$('tip').hidden = installed || done;
+$('tip').onclick = $('status').onclick = () => guide(true);
+$('close').onclick = () => guide(false);
+$('done').onclick = () => { guide(false); $('tip').hidden = true; try { localStorage.setItem('icon', '1'); } catch {} };
+
+$('full').hidden = !android;
+$('full').onclick = () => document.fullscreenElement
+  ? document.exitFullscreen()
+  : document.documentElement.requestFullscreen?.().catch(() => {});
 
 connect();
 </script>
