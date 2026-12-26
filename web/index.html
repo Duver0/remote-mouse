@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Remote Mouse</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{background:#0f1115;color:#eee;font:15px system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;gap:8px;overflow:hidden;
+ padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+button{background:#222734;color:#eee;border:0;border-radius:10px;font:inherit;min-height:44px;touch-action:manipulation}
+button:active{background:#374055}
+button.on{background:#2563eb}
+header{display:flex;gap:8px;align-items:center}
+header button{min-width:48px;font-size:20px}
+#volume{flex:1;min-width:0;height:44px;accent-color:#3b82f6}
+#status{font-size:12px;text-align:center;color:#9aa4b2}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.view[hidden]{display:none}
+.padrow{flex:1;min-height:0;display:flex;gap:6px}
+#bar{width:40px;flex-shrink:0;background:#171b24;border:1px solid #2c3343;border-radius:14px;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0;color:#7b8494}
+#bar.on{border-color:#3b82f6}
+#pad{flex:1;border:1px solid #2c3343;border-radius:14px;touch-action:none;display:flex;align-items:center;justify-content:center;color:#596273}
+.clicks{display:flex;gap:6px}
+.clicks button{flex:1;height:76px}
+.row{display:flex;gap:6px;overflow-x:auto;flex-shrink:0;scrollbar-width:none}
+.row button{flex:1 0 58px;padding:0 8px;white-space:nowrap}
+#typing{flex:1;min-height:60px;width:100%;background:#171b24;border:1px solid #2c3343;border-radius:14px;color:transparent;caret-color:transparent;font-size:16px;resize:none;padding:12px;outline:0;-webkit-user-select:text;user-select:text}
+#typing::placeholder{color:#7b8494}
+#typing:focus{border-color:#3b82f6}
+</style>
+</head>
+<body>
+<header>
+  <button id="mute" aria-label="Silenciar">🔊</button>
+  <input id="volume" type="range" min="0" max="100" value="50" aria-label="Volumen del PC">
+  <button id="switch" aria-label="Cambiar vista">⌨️</button>
+</header>
+<p id="status">Conectando…</p>
+
+<main class="view" id="mouseView">
+  <div class="padrow">
+    <div id="pad">Touchpad</div>
+    <div id="bar" aria-label="Barra de scroll"><span>▲</span><span>▼</span></div>
+  </div>
+  <div class="clicks">
+    <button data-mouse="left">Clic izq.</button>
+    <button data-mouse="right">Clic der.</button>
+  </div>
+</main>
+
+<main class="view" id="keyView" hidden>
+  <div class="row" id="rowMods"></div>
+  <div class="row" id="rowShort"></div>
+  <div class="row" id="rowF"></div>
+  <textarea id="typing" placeholder="Toca aquí para escribir en el PC" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Escribir en el PC"></textarea>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ---------- Conexión ---------- */
+const params = new URLSearchParams(location.hash.slice(1));
+const store = {
+  get(){ try { return localStorage.getItem('token'); } catch { return null; } },
+  set(v){ try { localStorage.setItem('token', v); } catch {} }
+};
+let pairCode = params.get('pair');
+let token = params.get('k') || store.get();
+let ws, ready = false, retry;
+
+function status(text){ $('status').textContent = text; }
+function send(msg){ if (ready && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+// El token queda en la URL para que el acceso de la pantalla de inicio lo conserve.
+function remember(){ store.set(token); history.replaceState(null, '', '#k=' + token); }
+
+function connect(){
+  clearTimeout(retry);
+  if (ws && ws.readyState < 2) return;
+  if (!pairCode && !token) return status('Escanea el QR que muestra el PC');
+  status('Conectando…');
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => ws.send(JSON.stringify(pairCode ? {pair: pairCode} : {token}));
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.t === 'paired') { token = msg.token; pairCode = null; remember(); }
+    if (msg.t === 'state') {
+      ready = true;
+      if (token) remember();
+      status('Conectado a ' + msg.name);
+      if (document.activeElement !== $('volume')) $('volume').value = Math.round(msg.volume * 100);
+      $('mute').textContent = msg.muted ? '🔇' : '🔊';
+    }
+  };
+  ws.onclose = e => {
+    ready = false;
+    if (e.code === 4001) {
+      if (pairCode && token) { pairCode = null; return connect(); }  // QR viejo, ya emparejado
+      return status('Vinculación no válida: escanea el QR otra vez');
+    }
+    status('Sin conexión, reintentando…');
+    retry = setTimeout(connect, 2000);
+  };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+addEventListener('hashchange', () => location.reload());
+
+/* ---------- Barra superior ---------- */
+$('volume').oninput = e => send({t: 'volume', level: e.target.value / 100});
+$('volume').onchange = e => e.target.blur();
+$('mute').onclick = () => send({t: 'mute'});
+$('switch').onclick = () => {
+  const toKeys = $('keyView').hidden;
+  $('keyView').hidden = !toKeys;
+  $('mouseView').hidden = toKeys;
+  $('switch').textContent = toKeys ? '🖱️' : '⌨️';
+  if (toKeys) $('typing').focus(); else $('typing').blur();
+};
+
+/* ---------- Botones de clic ---------- */
+document.querySelectorAll('[data-mouse]').forEach(el => {
+  const b = el.dataset.mouse;
+  let down = false;
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); down = true; el.classList.add('on'); send({t: 'button', b, down}); };
+  el.onpointerup = el.onpointercancel = () => {
+    if (!down) return;
+    down = false; el.classList.remove('on'); send({t: 'button', b, down});
+  };
+  el.oncontextmenu = e => e.preventDefault();
+});
+
+/* ---------- Touchpad ---------- */
+const pad = $('pad'), fingers = new Map();
+let start = 0, travel = 0, most = 0, dragging = false, hold, dx = 0, dy = 0, sc = 0, frame;
+
+function flush(){
+  frame = null;
+  const x = Math.trunc(dx), y = Math.trunc(dy), s = Math.trunc(sc);
+  dx -= x; dy -= y; sc -= s;
+  if (x || y) send({t: 'move', dx: x, dy: y});
+  if (s) send({t: 'scroll', dy: s});
+}
+function click(b){ send({t: 'button', b, down: true}); send({t: 'button', b, down: false}); }
+
+pad.onpointerdown = e => {
+  pad.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  most = Math.max(most, fingers.size);
+  clearTimeout(hold);
+  if (fingers.size === 1) {
+    start = Date.now(); travel = 0;
+    hold = setTimeout(() => {
+      if (travel < 8 && fingers.size === 1) {
+        dragging = true; send({t: 'button', b: 'left', down: true});
+        navigator.vibrate?.(30);
+      }
+    }, 450);
+  }
+};
+pad.onpointermove = e => {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  const mx = e.clientX - f.x, my = e.clientY - f.y;
+  f.x = e.clientX; f.y = e.clientY;
+  travel += Math.hypot(mx, my);
+  if (fingers.size >= 2) sc += my * 3 / fingers.size;
+  else if (most === 1) {
+    const gain = 1.2 + Math.min(Math.hypot(mx, my) / 10, 1.8);
+    dx += mx * gain; dy += my * gain;
+  }
+  frame ||= requestAnimationFrame(flush);
+};
+function lift(e){
+  if (!fingers.delete(e.pointerId) || fingers.size) return;
+  clearTimeout(hold);
+  if (dragging) send({t: 'button', b: 'left', down: false});
+  else if (e.type === 'pointerup' && travel < 10 && Date.now() - start < 300) click(most > 1 ? 'right' : 'left');
+  dragging = false; most = 0;
+}
+pad.onpointerup = pad.onpointercancel = lift;
+pad.oncontextmenu = e => e.preventDefault();
+
+/* ---------- Barra de scroll ---------- */
+// Como una barra de desplazamiento: bajar el dedo baja la página.
+const bar = $('bar');
+let barId = null, barY = 0;
+bar.onpointerdown = e => { bar.setPointerCapture(e.pointerId); barId = e.pointerId; barY = e.clientY; bar.classList.add('on'); };
+bar.onpointermove = e => {
+  if (e.pointerId !== barId) return;
+  sc -= (e.clientY - barY) * 4; barY = e.clientY;
+  frame ||= requestAnimationFrame(flush);
+};
+bar.onpointerup = bar.onpointercancel = () => { barId = null; bar.classList.remove('on'); };
+bar.oncontextmenu = e => e.preventDefault();
+
+/* ---------- Teclado ---------- */
+const mods = new Map();  // modificadoras fijadas -> botón
+
+function release(){ mods.forEach(el => el.classList.remove('on')); mods.clear(); }
+function press(keys){
+  send({t: 'combo', keys: [...new Set([...mods.keys(), ...keys])]});
+  release();
+}
+function button(row, label, action){
+  const el = document.createElement('button');
+  el.textContent = label;
+  // preventDefault mantiene abierto el teclado del celular
+  el.onpointerdown = e => e.preventDefault();
+  el.onmousedown = e => e.preventDefault();
+  el.onclick = () => action(el);
+  $(row).append(el);
+}
+function modifier(label, key){
+  button('rowMods', label, el => {
+    if (mods.has(key)) {
+      mods.delete(key); el.classList.remove('on');
+      if (key === 'win') press(['win']);  // doble toque: menú Inicio
+    } else { mods.set(key, el); el.classList.add('on'); }
+  });
+}
+const keys = (row, list) => list.forEach(([label, ...k]) => button(row, label, () => press(k)));
+
+modifier('Win', 'win'); modifier('Ctrl', 'ctrl'); modifier('Alt', 'alt'); modifier('Shift', 'shift');
+keys('rowMods', [['Esc','esc'], ['Tab','tab'], ['←','left'], ['↑','up'], ['↓','down'], ['→','right'],
+  ['Supr','delete'], ['Inicio','home'], ['Fin','end'], ['RePág','pageup'], ['AvPág','pagedown']]);
+keys('rowShort', [['Copiar','ctrl','c'], ['Pegar','ctrl','v'], ['Alt+Tab','alt','tab'], ['Win+D','win','d'],
+  ['Win+E','win','e'], ['Deshacer','ctrl','z'], ['Cortar','ctrl','x'], ['Todo','ctrl','a'],
+  ['Cerrar','alt','f4'], ['Bloquear','win','l'], ['Tareas','ctrl','shift','esc']]);
+keys('rowF', Array.from({length: 12}, (_, i) => ['F' + (i + 1), 'f' + (i + 1)]));
+
+// Se compara el contenido antes y después: funciona con autocorrector y dictado.
+const typing = $('typing'), BASE = ' '.repeat(8);
+let previous = BASE, composing = false;
+typing.addEventListener('blur', () => typing.value = '');
+function reset(){ typing.value = previous = BASE; typing.setSelectionRange(BASE.length, BASE.length); }
+typing.addEventListener('focus', () => setTimeout(reset));
+typing.addEventListener('compositionstart', () => composing = true);
+typing.addEventListener('compositionend', () => { composing = false; });
+typing.addEventListener('input', () => {
+  const a = Array.from(previous), b = Array.from(typing.value);
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  for (let n = a.length - i; n > 0; n--) send({t: 'combo', keys: ['backspace']});
+  const added = b.slice(i).join('');
+  previous = typing.value;
+  if (added) {
+    if (mods.size && /^[a-z0-9 ]$/i.test(added)) press([added === ' ' ? 'space' : added.toLowerCase()]);
+    else for (let j = 0; j < added.length; j += 500) send({t: 'text', v: added.slice(j, j + 500)});
+  }
+  if (!composing && (previous.length < 3 || previous.length > 200 || added.endsWith('\n'))) reset();
+});
+
+connect();
+</script>
+</body>
+</html>
