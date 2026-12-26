@@ -10,7 +10,7 @@ from urllib.request import ProxyHandler, build_opener
 from pathlib import Path
 
 import qrcode
-from PIL import Image, ImageDraw, ImageTk
+from PIL import Image, ImageTk
 
 from server import DATA_FILE, PORT, Pairing, Server
 from winput import create_backend
@@ -59,19 +59,24 @@ def show_running_instance():
         return False
 
 
+ICON_DIR = Path(__file__).parent
+
+
 def tray_image():
-    image = Image.new("RGB", (64, 64), "#2563eb")
-    ImageDraw.Draw(image).rounded_rectangle((18, 8, 46, 56), radius=14, fill="white")
-    return image
+    return Image.open(ICON_DIR / "web" / "icon.png")
 
 
 def main():
     if sys.platform == "win32":
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        # La barra de tareas agrupa la ventana con su propio icono, no con el de Python.
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Duver0.RemoteMouse")
     DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(filename=DATA_FILE.parent / "log.txt", filemode="w", level=logging.WARNING)
     root = tk.Tk()
     root.withdraw()
+    if sys.platform == "win32":
+        root.iconbitmap(default=str(ICON_DIR / "icon.ico"))  # ventana y diálogos
     root.title("Remote Mouse")
     root.resizable(False, False)
 
