@@ -8,7 +8,7 @@ Controla un PC con Windows desde el navegador del celular, en la misma red Wi-Fi
 |---|---|
 | <img src="docs/vista-mouse.png" width="260" alt="Vista de mouse"> | <img src="docs/vista-teclado.png" width="260" alt="Vista de teclado"> |
 
-> **Estado:** MVP. El `.exe` se compila y arranca en Windows de forma automática; el mouse, el teclado y el volumen aún requieren prueba en un PC real.
+> **Estado:** versión estable para producción, verificada en un PC con Windows y en el celular.
 
 ## Características
 - Emparejamiento por QR y reconexión sin volver a escanear.
@@ -107,7 +107,7 @@ El servidor responde con `paired` (token) y `state` (volumen, silencio y nombre 
 - Ctrl+Alt+Supr no se puede simular.
 
 ## Desarrollo
-Requiere Python 3.10 o superior. `iniciar.bat` ejecuta desde el código y `crear_exe.bat` compila. Cada push a `main` publica un `.exe` nuevo con GitHub Actions.
+Requiere Python 3.10 o superior. `python app.py` ejecuta desde el código. Cada push a `main` compila y prueba el `.exe` con GitHub Actions; para publicar una versión nueva, sube el número del archivo `VERSION`.
 
 ```bash
 pip install -r requirements.txt
@@ -116,5 +116,4 @@ python tests/test_server.py
 Fuera de Windows se usa `FakeBackend`, que solo registra las llamadas.
 
 ## Pendiente
-- Probar en Windows.
 - Lista de varios PCs guardados.

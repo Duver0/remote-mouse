@@ -313,7 +313,7 @@ if (hosted) {
   $('status').onclick = connect;  // reintento con un toque
 } else if (android) {
   // Android solo instala desde https: se pasa a GitHub Pages con la llave de este PC.
-  // Mientras GitHub Pages no esté publicado, queda el acceso directo.
+  // Sin internet no se alcanza GitHub Pages: queda el acceso directo.
   offer('📲 Poner icono en el celular', () => showSteps(['Toca el menú ⋮ de Chrome', 'Elige "Agregar a pantalla principal"', 'Confirma con "Agregar"']));
   fetch(HOSTED_URL + 'manifest.webmanifest').then(r => {
     if (r.ok) offer('📲 Instalar app', () => {

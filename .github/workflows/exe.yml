@@ -41,6 +41,14 @@ jobs:
           Get-Content "$env:APPDATA\RemoteMouse\log.txt"
           taskkill /F /IM RemoteMouse.exe
       - name: Publicar la version
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.0.${{ github.run_number }}" dist/RemoteMouse.exe --title "Remote Mouse 1.0.${{ github.run_number }}" --notes-file .github/release-notes.md
+        run: |
+          version="v$(tr -d '[:space:]' < VERSION)"
+          # Solo se publica cuando cambia el archivo VERSION.
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "$version ya esta publicada"
+          else
+            gh release create "$version" dist/RemoteMouse.exe --latest --title "Remote Mouse ${version#v}" --notes-file .github/release-notes.md
+          fi

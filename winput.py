@@ -38,9 +38,6 @@ class INPUT(ctypes.Structure):
 
 
 class Backend:
-    def __init__(self):
-        self._endpoint = None
-
     def init_thread(self):
         """COM debe inicializarse en el hilo que controla el volumen."""
         import comtypes
