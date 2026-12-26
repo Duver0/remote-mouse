@@ -32,6 +32,16 @@ Queda en la bandeja y arranca con Windows. Se puede desactivar con la casilla **
 
 El acceso guarda la IP y la llave de tu PC. Reserva la IP en el router para que no cambie.
 
+## App instalable en Android
+La web también se publica en https://duver0.github.io/remote-mouse/ (GitHub Pages; requiere que el repositorio sea público y **Settings → Pages → Source: GitHub Actions**).
+
+1. Escanea el QR del PC como siempre.
+2. Toca **📲 Instalar app**: se abre la versión HTTPS, ya vinculada.
+3. Toca **📲 Instalar app** otra vez y acepta.
+4. Permite el acceso a la **red local** cuando Chrome lo pida.
+
+La conexión con el PC sigue siendo directa por tu red. La llave se guarda solo en el celular. Si cambia la IP del PC, repite los pasos. Safari bloquea esta conexión, así que en iPhone se usa la versión local.
+
 ## Controles
 | Acción | Cómo |
 |---|---|

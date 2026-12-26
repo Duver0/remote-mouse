@@ -17,6 +17,7 @@ from winput import VK
 
 PORT = 8765
 PAIR_TTL = 300
+HOSTED_ORIGIN = "https://duver0.github.io"  # la app instalada desde GitHub Pages
 WEB_DIR = Path(__file__).parent / "web"
 DATA_FILE = Path(os.getenv("APPDATA", Path.home())) / "RemoteMouse" / "devices.json"
 
@@ -96,6 +97,7 @@ class Server:
         app.router.add_get("/", self.index)
         app.router.add_get("/ws", self.socket)
         app.router.add_get("/icon.png", self.icon)
+        app.router.add_get("/icon-square.png", self.icon)
         app.router.add_get("/show", self.show)
         return app
 
@@ -103,7 +105,7 @@ class Server:
         return web.FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
     async def icon(self, request):
-        return web.FileResponse(WEB_DIR / "icon.png")
+        return web.FileResponse(WEB_DIR / request.path.lstrip("/"))
 
     async def show(self, request):
         """Una segunda apertura del programa pide mostrar la ventana."""
@@ -121,6 +123,9 @@ class Server:
         return {"t": "state", "volume": level, "muted": muted, "name": socket.gethostname()}
 
     async def socket(self, request):
+        origin = request.headers.get("Origin")
+        if origin and origin not in (f"http://{request.host}", HOSTED_ORIGIN):
+            raise web.HTTPForbidden()
         ws = web.WebSocketResponse(heartbeat=20, max_msg_size=8192)
         await ws.prepare(request)
         if not await self.authenticate(ws):

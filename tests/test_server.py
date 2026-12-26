@@ -21,6 +21,12 @@ async def main():
             assert (await client.get("/icon.png")).status == 200
             assert (await client.get("/show")).status == 200 and server.show_requested.is_set()
 
+            assert (await client.get("/icon-square.png")).status == 200
+            headers = {"Upgrade": "websocket", "Connection": "Upgrade", "Origin": "https://otro.example"}
+            assert (await client.get("/ws", headers=headers)).status == 403
+            ok = await client.ws_connect("/ws", origin="https://duver0.github.io")
+            await ok.close()
+
             bad = await client.ws_connect("/ws")
             await bad.send_json({"token": "falso"})
             await bad.receive()
