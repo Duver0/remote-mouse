@@ -6,7 +6,7 @@ Controla un PC con Windows desde el navegador del celular, en la misma red Wi-Fi
 |---|---|
 | <img src="docs/vista-mouse.png" width="260" alt="Vista de mouse"> | <img src="docs/vista-teclado.png" width="260" alt="Vista de teclado"> |
 
-> **Estado:** primera versión (MVP). El servidor y la web se probaron en Linux con la entrada simulada. La ventana, la bandeja, el volumen, el envío de teclas y el `.exe` aún no se han probado en Windows.
+> **Estado:** MVP. El `.exe` se compila y arranca en Windows de forma automática; el mouse, el teclado y el volumen aún requieren prueba en un PC real.
 
 ## Características
 - Emparejamiento por QR y reconexión sin volver a escanear.
@@ -15,19 +15,20 @@ Controla un PC con Windows desde el navegador del celular, en la misma red Wi-Fi
 - Volumen y silencio del PC desde la barra superior.
 - Ventana de escritorio con QR que queda en la bandeja.
 
-## Requisitos
-- Windows 10 u 11.
-- Python 3.10 o superior, con el lanzador `py`.
-- PC y celular en la misma red.
+## Instalación (PC con Windows 10 u 11)
+1. Descarga [RemoteMouse.exe](https://github.com/Duver0/remote-mouse/releases/latest/download/RemoteMouse.exe) y déjalo en una carpeta fija.
+2. Ábrelo. No necesita Python.
+3. Si Windows SmartScreen avisa (el archivo no está firmado): **Más información → Ejecutar de todas formas**.
+4. En el aviso del firewall, permite **redes privadas** (tu Wi-Fi debe estar marcada como privada).
+5. Escanea el QR con el celular, en la misma red.
 
-## Instalación y uso
-1. Clona el repositorio: `git clone https://github.com/Duver0/remote-mouse.git`
-2. Ejecuta `iniciar.bat`. Crea el entorno virtual, instala las dependencias y abre la ventana.
-3. Si el firewall de Windows pregunta, permite solo **redes privadas**.
-4. Escanea el QR con la cámara del celular (el código dura 5 minutos y sirve una vez).
-5. En el navegador, usa **Agregar a pantalla de inicio**. Ese acceso es tu PC guardado.
+Queda en la bandeja y arranca con Windows. Se puede desactivar con la casilla **Iniciar con Windows**. Abrir el `.exe` otra vez muestra el QR.
 
-Para generar un ejecutable: `crear_exe.bat` crea `dist\RemoteMouse.exe`.
+## Acceso directo en el celular
+- **iPhone (Safari):** Compartir → Agregar a inicio. Se abre como app.
+- **Android (Chrome):** menú ⋮ → Agregar a pantalla principal. Abre en el navegador y pasa a pantalla completa con el primer toque. La instalación como PWA real requiere HTTPS.
+
+El acceso guarda la IP y la llave de tu PC. Reserva la IP en el router para que no cambie.
 
 ## Controles
 | Acción | Cómo |
@@ -86,7 +87,7 @@ El servidor responde con `paired` (token) y `state` (volumen, silencio y nombre 
 | El celular no carga la página | Misma red, firewall en red privada y que la red no aísle clientes (común en redes de invitados) |
 | El QR muestra una IP rara | Desactiva la VPN o los adaptadores virtuales |
 | Dejó de reconectar | La IP del PC cambió: escanea de nuevo y reserva la IP en el router |
-| "No se pudo iniciar" | Ya hay una instancia abierta o el puerto 8765 está ocupado |
+| "No se pudo iniciar" | Otro programa usa el puerto 8765 |
 | No responde en una ventana | Se ejecuta como administrador y ignora la entrada |
 
 ## Limitaciones
@@ -94,6 +95,8 @@ El servidor responde con `paired` (token) y `state` (volumen, silencio y nombre 
 - Ctrl+Alt+Supr no se puede simular.
 
 ## Desarrollo
+Requiere Python 3.10 o superior. `iniciar.bat` ejecuta desde el código y `crear_exe.bat` compila. Cada push a `main` publica un `.exe` nuevo con GitHub Actions.
+
 ```bash
 pip install -r requirements.txt
 python tests/test_server.py

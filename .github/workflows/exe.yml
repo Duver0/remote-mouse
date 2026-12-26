@@ -1,0 +1,46 @@
+name: Construir RemoteMouse.exe
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python tests/test_server.py
+      - run: >
+          pyinstaller --noconfirm --onefile --windowed --name RemoteMouse --icon icon.ico
+          --add-data "web;web" --hidden-import pystray._win32 app.py
+      - name: Probar el exe en Windows
+        shell: pwsh
+        run: |
+          $app = Start-Process dist\RemoteMouse.exe -ArgumentList '--tray' -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep 2
+            try { $ok = (Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing).StatusCode -eq 200 } catch {}
+            if ($ok) { break }
+          }
+          if (-not $ok) { Get-Content "$env:APPDATA\RemoteMouse\log.txt" -ErrorAction SilentlyContinue; throw 'El exe no inicio' }
+          $second = Start-Process dist\RemoteMouse.exe -PassThru
+          if (-not $second.WaitForExit(60000)) { throw 'La segunda instancia no se cerro' }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if ($run.RemoteMouse -notlike '*RemoteMouse.exe" --tray') { throw 'No quedo el inicio automatico' }
+          Get-Content "$env:APPDATA\RemoteMouse\log.txt"
+          taskkill /F /IM RemoteMouse.exe
+      - name: Publicar la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.${{ github.run_number }}" dist/RemoteMouse.exe --title "Remote Mouse 1.0.${{ github.run_number }}" --notes "Descarga RemoteMouse.exe y abrelo."

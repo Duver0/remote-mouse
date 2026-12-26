@@ -18,6 +18,8 @@ async def main():
         server = Server(backend, pairing)
         async with TestClient(TestServer(server.app())) as client:
             assert (await client.get("/")).status == 200
+            assert (await client.get("/icon.png")).status == 200
+            assert (await client.get("/show")).status == 200 and server.show_requested.is_set()
 
             bad = await client.ws_connect("/ws")
             await bad.send_json({"token": "falso"})

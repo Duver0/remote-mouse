@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Remote Mouse</title>
-<link rel="icon" href="data:,">
+<meta name="apple-mobile-web-app-title" content="Mi PC">
+<meta name="theme-color" content="#0f1115">
+<title>Mi PC</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 body{background:#0f1115;color:#eee;font:15px system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;gap:8px;overflow:hidden;
@@ -18,6 +21,8 @@ header{display:flex;gap:8px;align-items:center}
 header button{min-width:48px;font-size:20px}
 #volume{flex:1;min-width:0;height:44px;accent-color:#3b82f6}
 #status{font-size:12px;text-align:center;color:#9aa4b2}
+#tip{font-size:12px;min-height:36px;background:#1c2a4a;flex-shrink:0}
+#tip[hidden]{display:none}
 .view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .view[hidden]{display:none}
 .padrow{flex:1;min-height:0;display:flex;gap:6px}
@@ -40,6 +45,7 @@ header button{min-width:48px;font-size:20px}
   <button id="switch" aria-label="Cambiar vista">⌨️</button>
 </header>
 <p id="status">Conectando…</p>
+<button id="tip" hidden></button>
 
 <main class="view" id="mouseView">
   <div class="padrow">
@@ -252,6 +258,21 @@ typing.addEventListener('input', () => {
   }
   if (!composing && (previous.length < 3 || previous.length > 200 || added.endsWith('\n'))) reset();
 });
+
+/* ---------- Acceso directo ---------- */
+const android = /Android/.test(navigator.userAgent);
+const installed = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+let seen = false;
+try { seen = localStorage.getItem('tip') === '1'; } catch {}
+if (!installed && !seen) {
+  $('tip').textContent = (android ? 'Menú ⋮ → Agregar a pantalla principal' : 'Compartir → Agregar a inicio') + '  ✕';
+  $('tip').hidden = false;
+}
+$('tip').onclick = () => { $('tip').hidden = true; try { localStorage.setItem('tip', '1'); } catch {} };
+// Android no instala como app sin HTTPS: se pide pantalla completa con el primer toque.
+if (android) addEventListener('pointerup', () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+}, {once: true});
 
 connect();
 </script>

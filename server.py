@@ -84,6 +84,7 @@ class Server:
         self.backend, self.pairing = backend, pairing
         self.host, self.port = host, port
         self.clients = set()
+        self.show_requested = threading.Event()
         self.loop = None
         self.error = None
 
@@ -94,13 +95,29 @@ class Server:
         app = web.Application()
         app.router.add_get("/", self.index)
         app.router.add_get("/ws", self.socket)
+        app.router.add_get("/icon.png", self.icon)
+        app.router.add_get("/show", self.show)
         return app
 
     async def index(self, request):
         return web.FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
+    async def icon(self, request):
+        return web.FileResponse(WEB_DIR / "icon.png")
+
+    async def show(self, request):
+        """Una segunda apertura del programa pide mostrar la ventana."""
+        if request.remote not in ("127.0.0.1", "::1"):
+            raise web.HTTPForbidden()
+        self.show_requested.set()
+        return web.Response(text="ok")
+
     def state(self):
-        level, muted = self.backend.get_volume()
+        try:
+            level, muted = self.backend.get_volume()
+        except Exception:  # sin dispositivo de audio; COMError no es OSError
+            logging.exception("No se pudo leer el volumen")
+            level, muted = 0.5, False
         return {"t": "state", "volume": level, "muted": muted, "name": socket.gethostname()}
 
     async def socket(self, request):
@@ -123,7 +140,7 @@ class Server:
                         await self.send_state(ws)
                 except (ValueError, KeyError, TypeError, AttributeError):
                     logging.warning("Mensaje ignorado")
-                except OSError:
+                except Exception:
                     logging.exception("Error de Windows")
         finally:
             for button in held:  # evita botones pegados si se corta la red
@@ -144,10 +161,7 @@ class Server:
             return False
 
     async def send_state(self, ws):
-        try:
-            await ws.send_json(self.state())
-        except OSError:
-            logging.exception("No se pudo leer el volumen")
+        await ws.send_json(self.state())
 
     def handle(self, data, held):
         kind = data["t"]
