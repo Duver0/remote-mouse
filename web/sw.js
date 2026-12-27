@@ -1,6 +1,6 @@
 // Red primero; la copia guardada permite abrir la app sin internet.
-const CACHE = 'remote-mouse-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icon.png', 'icon-512.png', 'icon-square.png'];
+const CACHE = 'remote-mouse-v2';
+const FILES = ['./', 'manifest.webmanifest', 'icon.png', 'icon-512.png', 'icon-square.png', 'icon-maskable.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
