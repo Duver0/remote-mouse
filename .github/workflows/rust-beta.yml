@@ -1,0 +1,54 @@
+name: Compilar beta Rust
+
+on:
+  push:
+    branches: [rust-beta]
+    paths: ['rust/**', 'web/**', '.github/workflows/rust-beta.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  beta:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Compilar
+        working-directory: rust
+        run: cargo build --release --target x86_64-pc-windows-msvc
+      - name: Probar el exe en Windows
+        shell: pwsh
+        run: |
+          $exe = "rust\target\x86_64-pc-windows-msvc\release\RemoteMouse.exe"
+          $app = Start-Process $exe -ArgumentList '--tray' -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep 2
+            try { $ok = (Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing).StatusCode -eq 200 } catch {}
+            if ($ok) { break }
+          }
+          if (-not $ok) { throw 'El exe no inicio' }
+          $second = Start-Process $exe -PassThru
+          if (-not $second.WaitForExit(60000)) { throw 'La segunda instancia no se cerro' }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if ($run.RemoteMouse -notlike '*RemoteMouse.exe" --tray') { throw 'No quedo el inicio automatico' }
+          taskkill /F /IM RemoteMouse.exe
+      - name: Publicar la beta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(tr -d '[:space:]' < rust/VERSION)"
+          cp rust/target/x86_64-pc-windows-msvc/release/RemoteMouse.exe RemoteMouse-beta.exe
+          # Prerelease: no reemplaza la versión estable marcada como latest.
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "$version ya esta publicada"
+          else
+            gh release create "$version" RemoteMouse-beta.exe --prerelease \
+              --title "Remote Mouse ${version#v} (beta)" --notes-file rust/release-notes-beta.md
+          fi
